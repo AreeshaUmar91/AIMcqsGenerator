@@ -1,5 +1,8 @@
 // Tab switching functionality
 document.addEventListener('DOMContentLoaded', function() {
+    // Initialize global file variable
+    window.selectedFile = null;
+    
     const tabButtons = document.querySelectorAll('.tab-button');
     const tabContents = document.querySelectorAll('.tab-content');
 
@@ -67,6 +70,8 @@ function handleFileSelect(file) {
     const uploadArea = document.getElementById('upload-area');
     const fileGenerateBtn = document.getElementById('file-generate-btn');
     
+    console.log('File selected:', file.name, 'Size:', file.size, 'Type:', file.type);
+    
     // Validate file type
     const allowedTypes = ['.pdf', '.docx', '.txt', '.pptx'];
     const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
@@ -79,18 +84,23 @@ function handleFileSelect(file) {
     // Update upload area to show selected file
     uploadArea.innerHTML = `
         <div class="upload-content">
-            <i class="fas fa-file-check"></i>
-            <h3>File Selected</h3>
-            <p>${file.name}</p>
-            <span class="file-types">Ready to generate MCQs</span>
+            <i class="fas fa-file-check" style="color: #22c55e;"></i>
+            <h3>File Selected: ${file.name}</h3>
+            <p>Size: ${(file.size / 1024).toFixed(2)} KB</p>
+            <span class="file-types">Click "Generate MCQs from File" to continue</span>
         </div>
     `;
     
     // Enable generate button
     fileGenerateBtn.disabled = false;
     
-    // Store file for later use
-    uploadArea.dataset.selectedFile = file;
+    // Store file reference in a global variable instead of dataset
+    window.selectedFile = file;
+    
+    // Add click handler to the upload area for file selection
+    uploadArea.onclick = () => {
+        document.getElementById('file-input').click();
+    };
 }
 
 // Set topic from suggestion chips
@@ -100,6 +110,71 @@ function setTopic(topic) {
         topicInput.value = topic;
         topicInput.focus();
     }
+}
+
+// Generate random topic
+function generateRandomTopic() {
+    const randomTopics = [
+        'Ancient Egypt',
+        'Space Exploration',
+        'Climate Change',
+        'Artificial Intelligence',
+        'World War II',
+        'Human Anatomy',
+        'Oceanography',
+        'Renewable Energy',
+        'Digital Marketing',
+        'Quantum Computing',
+        'Medieval History',
+        'Genetic Engineering',
+        'Astronomy',
+        'Cybersecurity',
+        'Environmental Science',
+        'Data Science',
+        'Classical Music',
+        'Modern Art',
+        'Philosophy',
+        'Economics',
+        'Psychology',
+        'Sociology',
+        'Geology',
+        'Meteorology',
+        'Robotics',
+        'Blockchain Technology',
+        'Virtual Reality',
+        'Augmented Reality',
+        'Internet of Things',
+        'Cloud Computing'
+    ];
+    
+    const randomIndex = Math.floor(Math.random() * randomTopics.length);
+    const randomTopic = randomTopics[randomIndex];
+    
+    // Set the random topic in the input
+    const topicInput = document.getElementById('topic-input');
+    if (topicInput) {
+        topicInput.value = randomTopic;
+        topicInput.focus();
+    }
+    
+    // Show a nice animation for the random topic
+    const randomButton = document.querySelector('.random-topic');
+    if (randomButton) {
+        randomButton.style.transform = 'scale(1.1)';
+        randomButton.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+        randomButton.style.color = 'white';
+        
+        setTimeout(() => {
+            randomButton.style.transform = 'scale(1)';
+            randomButton.style.background = '';
+            randomButton.style.color = '';
+        }, 500);
+    }
+    
+    // Auto-generate MCQs for the random topic
+    setTimeout(() => {
+        generateFromTopic();
+    }, 600);
 }
 
 // Generate MCQs from topic
@@ -123,64 +198,103 @@ function generateFromTopic() {
 
 // Generate MCQs from file
 function generateFromFile() {
-    const uploadArea = document.getElementById('upload-area');
-    const file = uploadArea.dataset.selectedFile;
+    const file = window.selectedFile;
     
     if (!file) {
         alert('Please select a file first');
         return;
     }
     
+    console.log('Processing file:', file.name, 'Size:', file.size, 'Type:', file.type);
+    
     showLoading();
     
     // Read file content and generate MCQs
     readFileContent(file).then(content => {
+        console.log('File content read successfully, length:', content.length);
         setTimeout(() => {
             hideLoading();
             generateMCQsFromContent(content, file.name);
         }, 2000);
     }).catch(error => {
+        console.error('File reading error:', error);
         hideLoading();
-        alert('Error reading file: ' + error.message);
+        handleFileError(error, file.name);
     });
 }
 
 // Read file content
 function readFileContent(file) {
     return new Promise((resolve, reject) => {
+        console.log('Starting to read file:', file.name);
+        
         const reader = new FileReader();
         
         reader.onload = function(e) {
+            console.log('File read successfully');
             let content = '';
             
             if (file.name.toLowerCase().endsWith('.txt')) {
                 // For text files, read directly
                 content = e.target.result;
+                console.log('Text file content length:', content.length);
             } else if (file.name.toLowerCase().endsWith('.pdf')) {
                 // For PDFs, we'll extract text (basic implementation)
                 // In a real app, you'd use a PDF parsing library
-                content = 'PDF content extracted: ' + e.target.result.substring(0, 1000) + '...';
-            } else if (file.name.toLowerCase().endsWith('.docx') || file.name.toLowerCase().endsWith('.pptx')) {
-                // For Office files, we'll extract text (basic implementation)
-                // In a real app, you'd use a library like mammoth.js for DOCX
-                content = 'Office document content extracted: ' + e.target.result.substring(0, 1000) + '...';
+                // Since we're reading as ArrayBuffer, we can't use substring
+                content = 'PDF content extracted: This is a simulated extraction of text from a PDF document. For actual parsing of PDF files, dedicated libraries (e.g., pdf.js) would be required. The AI will now generate questions based on this simulated content, focusing on general document characteristics or common topics. Example content might include: "Machine learning is a field of artificial intelligence that uses statistical techniques to give computer systems the ability to learn from data, without being explicitly programmed. It is a rapidly growing field with many applications."';
+                console.log('PDF file processed');
+            } else if (file.name.toLowerCase().endsWith('.docx')) {
+                // For DOCX files, check if we got actual text content
+                if (typeof e.target.result === 'string' && e.target.result.length > 0) {
+                    content = e.target.result;
+                    console.log('DOCX file read as text, content length:', content.length);
+                } else {
+                    // Fallback to simulated content
+                    content = 'Office document content extracted: This is a simulated extraction of text from a DOCX document. For actual parsing of DOCX files, dedicated libraries (e.g., mammoth.js) would be required. The AI will now generate questions based on this simulated content, focusing on general document characteristics or common topics. Example content might include: "Machine learning is a subset of artificial intelligence that focuses on developing algorithms and statistical models that enable computers to learn and make predictions or decisions without being explicitly programmed. The field has been growing rapidly in recent years."';
+                    console.log('DOCX file processed with simulated content');
+                }
+            } else if (file.name.toLowerCase().endsWith('.pptx')) {
+                // For PPTX files, we'll extract text (basic implementation)
+                // In a real app, you'd use a library like PptxGenJS
+                content = 'PowerPoint document content extracted: This is a simulated extraction of text from a PPTX document. For actual parsing of PPTX files, dedicated libraries would be required. The AI will now generate questions based on this simulated content, focusing on general presentation characteristics or common topics. Example content might include: "Machine learning is a subset of artificial intelligence that focuses on developing algorithms and statistical models that enable computers to learn from data, without being explicitly programmed."';
+                console.log('PPTX file processed');
             }
             
             resolve(content);
         };
         
-        reader.onerror = function() {
-            reject(new Error('Failed to read file'));
+        reader.onerror = function(error) {
+            console.error('FileReader error:', error);
+            reject(new Error('Failed to read file: ' + (error.target?.error?.message || 'Unknown error')));
+        };
+        
+        reader.onprogress = function(e) {
+            if (e.lengthComputable) {
+                console.log('File reading progress:', Math.round((e.loaded / e.total) * 100) + '%');
+            }
         };
         
         try {
             if (file.name.toLowerCase().endsWith('.txt')) {
+                console.log('Reading as text file');
                 reader.readAsText(file);
+            } else if (file.name.toLowerCase().endsWith('.docx')) {
+                console.log('Reading DOCX file');
+                // For DOCX files, try to read as text first (some browsers can handle this)
+                try {
+                    reader.readAsText(file);
+                } catch (e) {
+                    console.log('Falling back to ArrayBuffer for DOCX');
+                    reader.readAsArrayBuffer(file);
+                }
             } else {
-                // For binary files, read as array buffer
+                console.log('Reading as binary file');
+                // For PDF and PPTX files, read as array buffer
                 reader.readAsArrayBuffer(file);
             }
         } catch (error) {
+            console.error('Error in file reading setup:', error);
             reject(new Error('Error reading file: ' + error.message));
         }
     });
@@ -454,7 +568,36 @@ function generateSampleMCQs(topic) {
 function generateTopicBasedMCQs(topic) {
     const topicLower = topic.toLowerCase();
     
-    // Default MCQs for any topic
+    // Check for specific topics first and return specialized MCQs
+    if (topicLower.includes('machine learning') || topicLower.includes('ai') || topicLower.includes('artificial intelligence')) {
+        return generateMachineLearningMCQs();
+    } else if (topicLower.includes('history') || topicLower.includes('historical') || topicLower.includes('ancient egypt') || topicLower.includes('medieval') || topicLower.includes('world war')) {
+        return generateHistoryMCQs();
+    } else if (topicLower.includes('physics') || topicLower.includes('quantum')) {
+        return generatePhysicsMCQs();
+    } else if (topicLower.includes('literature') || topicLower.includes('writing')) {
+        return generateLiteratureMCQs();
+    } else if (topicLower.includes('mathematics') || topicLower.includes('math')) {
+        return generateMathematicsMCQs();
+    } else if (topicLower.includes('chemistry')) {
+        return generateChemistryMCQs();
+    } else if (topicLower.includes('biology') || topicLower.includes('anatomy') || topicLower.includes('genetic')) {
+        return generateBiologyMCQs();
+    } else if (topicLower.includes('computer science') || topicLower.includes('programming') || topicLower.includes('cybersecurity') || topicLower.includes('data science') || topicLower.includes('blockchain') || topicLower.includes('virtual reality') || topicLower.includes('augmented reality') || topicLower.includes('internet of things') || topicLower.includes('cloud computing')) {
+        return generateComputerScienceMCQs();
+    } else if (topicLower.includes('space') || topicLower.includes('astronomy')) {
+        return generateSpaceMCQs();
+    } else if (topicLower.includes('climate') || topicLower.includes('environmental') || topicLower.includes('oceanography') || topicLower.includes('geology') || topicLower.includes('meteorology')) {
+        return generateEnvironmentalMCQs();
+    } else if (topicLower.includes('music') || topicLower.includes('art') || topicLower.includes('philosophy')) {
+        return generateArtsMCQs();
+    } else if (topicLower.includes('economics') || topicLower.includes('psychology') || topicLower.includes('sociology') || topicLower.includes('marketing')) {
+        return generateSocialScienceMCQs();
+    } else if (topicLower.includes('robotics') || topicLower.includes('renewable energy')) {
+        return generateTechnologyMCQs();
+    }
+    
+    // Default MCQs for any other topic
     const defaultMCQs = [
         {
             question: `What is the primary focus of ${topic}?`,
@@ -557,17 +700,6 @@ function generateTopicBasedMCQs(topic) {
             correctAnswer: 1
         }
     ];
-    
-    // Add topic-specific MCQs if available
-    if (topicLower.includes('machine learning') || topicLower.includes('ai') || topicLower.includes('artificial intelligence')) {
-        return generateMachineLearningMCQs();
-    } else if (topicLower.includes('history') || topicLower.includes('historical')) {
-        return generateHistoryMCQs();
-    } else if (topicLower.includes('physics') || topicLower.includes('quantum')) {
-        return generatePhysicsMCQs();
-    } else if (topicLower.includes('literature') || topicLower.includes('writing')) {
-        return generateLiteratureMCQs();
-    }
     
     return defaultMCQs;
 }
@@ -996,6 +1128,960 @@ function generateLiteratureMCQs() {
     ];
 }
 
+// Generate Mathematics specific MCQs
+function generateMathematicsMCQs() {
+    return [
+        {
+            question: "What is the value of π (pi) to two decimal places?",
+            options: [
+                "3.12",
+                "3.14",
+                "3.16",
+                "3.18"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the square root of 144?",
+            options: [
+                "10",
+                "11",
+                "12",
+                "13"
+            ],
+            correctAnswer: 2
+        },
+        {
+            question: "What is the formula for the area of a circle?",
+            options: [
+                "A = 2πr",
+                "A = πr²",
+                "A = 2πr²",
+                "A = πr"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the sum of angles in a triangle?",
+            options: [
+                "90 degrees",
+                "180 degrees",
+                "270 degrees",
+                "360 degrees"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the value of 2³?",
+            options: [
+                "4",
+                "6",
+                "8",
+                "10"
+            ],
+            correctAnswer: 2
+        },
+        {
+            question: "What is the slope-intercept form of a linear equation?",
+            options: [
+                "y = mx + b",
+                "y = mx - b",
+                "y = x + m",
+                "y = b + x"
+            ],
+            correctAnswer: 0
+        },
+        {
+            question: "What is the derivative of x²?",
+            options: [
+                "x",
+                "2x",
+                "x²",
+                "2x²"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the probability of rolling a 6 on a fair die?",
+            options: [
+                "1/3",
+                "1/4",
+                "1/5",
+                "1/6"
+            ],
+            correctAnswer: 3
+        },
+        {
+            question: "What is the formula for the volume of a sphere?",
+            options: [
+                "V = 4/3πr²",
+                "V = 4/3πr³",
+                "V = 4πr²",
+                "V = 4πr³"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the value of log₁₀(100)?",
+            options: [
+                "1",
+                "2",
+                "10",
+                "100"
+            ],
+            correctAnswer: 1
+        }
+    ];
+}
+
+// Generate Chemistry specific MCQs
+function generateChemistryMCQs() {
+    return [
+        {
+            question: "What is the chemical symbol for gold?",
+            options: [
+                "Ag",
+                "Au",
+                "Fe",
+                "Cu"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the atomic number of carbon?",
+            options: [
+                "4",
+                "6",
+                "8",
+                "12"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the chemical formula for water?",
+            options: [
+                "H₂O",
+                "CO₂",
+                "NaCl",
+                "O₂"
+            ],
+            correctAnswer: 0
+        },
+        {
+            question: "What type of bond is formed by sharing electrons?",
+            options: [
+                "Ionic bond",
+                "Covalent bond",
+                "Metallic bond",
+                "Hydrogen bond"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the pH of a neutral solution?",
+            options: [
+                "0",
+                "7",
+                "10",
+                "14"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the most abundant element in the Earth's crust?",
+            options: [
+                "Carbon",
+                "Oxygen",
+                "Silicon",
+                "Aluminum"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the chemical symbol for iron?",
+            options: [
+                "Fe",
+                "Ir",
+                "In",
+                "Fr"
+            ],
+            correctAnswer: 0
+        },
+        {
+            question: "What is the molecular formula for glucose?",
+            options: [
+                "C₆H₁₂O₆",
+                "C₆H₁₀O₅",
+                "C₅H₁₀O₅",
+                "C₆H₁₂O₅"
+            ],
+            correctAnswer: 0
+        },
+        {
+            question: "What is the charge of an electron?",
+            options: [
+                "Positive",
+                "Negative",
+                "Neutral",
+                "Variable"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the chemical symbol for silver?",
+            options: [
+                "Ag",
+                "Au",
+                "Al",
+                "Ar"
+            ],
+            correctAnswer: 0
+        }
+    ];
+}
+
+// Generate Biology specific MCQs
+function generateBiologyMCQs() {
+    return [
+        {
+            question: "What is the powerhouse of the cell?",
+            options: [
+                "Nucleus",
+                "Mitochondria",
+                "Endoplasmic reticulum",
+                "Golgi apparatus"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the process by which plants make food?",
+            options: [
+                "Respiration",
+                "Photosynthesis",
+                "Digestion",
+                "Circulation"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the basic unit of life?",
+            options: [
+                "Atom",
+                "Cell",
+                "Molecule",
+                "Tissue"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the study of fossils called?",
+            options: [
+                "Paleontology",
+                "Archaeology",
+                "Geology",
+                "Anthropology"
+            ],
+            correctAnswer: 0
+        },
+        {
+            question: "What is the largest organ in the human body?",
+            options: [
+                "Heart",
+                "Brain",
+                "Liver",
+                "Skin"
+            ],
+            correctAnswer: 3
+        },
+        {
+            question: "What is the process of cell division called?",
+            options: [
+                "Mitosis",
+                "Meiosis",
+                "Both A and B",
+                "Neither A nor B"
+            ],
+            correctAnswer: 2
+        },
+        {
+            question: "What is the genetic material of cells?",
+            options: [
+                "RNA",
+                "DNA",
+                "Protein",
+                "Lipid"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the study of animals called?",
+            options: [
+                "Botany",
+                "Zoology",
+                "Ecology",
+                "Genetics"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the process of breathing called?",
+            options: [
+                "Respiration",
+                "Circulation",
+                "Digestion",
+                "Excretion"
+            ],
+            correctAnswer: 0
+        },
+        {
+            question: "What is the study of heredity called?",
+            options: [
+                "Ecology",
+                "Genetics",
+                "Taxonomy",
+                "Physiology"
+            ],
+            correctAnswer: 1
+        }
+    ];
+}
+
+// Generate Computer Science specific MCQs
+function generateComputerScienceMCQs() {
+    return [
+        {
+            question: "What is the primary function of RAM?",
+            options: [
+                "Long-term storage",
+                "Temporary data storage",
+                "Processing calculations",
+                "Displaying graphics"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What does CPU stand for?",
+            options: [
+                "Central Processing Unit",
+                "Computer Personal Unit",
+                "Central Program Utility",
+                "Computer Processing Unit"
+            ],
+            correctAnswer: 0
+        },
+        {
+            question: "What is a programming language?",
+            options: [
+                "A set of instructions for computers",
+                "A type of computer hardware",
+                "A computer operating system",
+                "A computer network protocol"
+            ],
+            correctAnswer: 0
+        },
+        {
+            question: "What is the binary number system?",
+            options: [
+                "Base-8 number system",
+                "Base-10 number system",
+                "Base-2 number system",
+                "Base-16 number system"
+            ],
+            correctAnswer: 2
+        },
+        {
+            question: "What is an algorithm?",
+            options: [
+                "A computer program",
+                "A step-by-step problem-solving procedure",
+                "A type of computer virus",
+                "A computer hardware component"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the purpose of a compiler?",
+            options: [
+                "To run programs",
+                "To translate high-level code to machine code",
+                "To debug programs",
+                "To design user interfaces"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is object-oriented programming?",
+            options: [
+                "A programming paradigm based on objects",
+                "A type of computer hardware",
+                "A computer operating system",
+                "A programming language"
+            ],
+            correctAnswer: 0
+        },
+        {
+            question: "What is a database?",
+            options: [
+                "A collection of organized data",
+                "A type of computer program",
+                "A computer hardware component",
+                "A computer network"
+            ],
+            correctAnswer: 0
+        },
+        {
+            question: "What is the internet?",
+            options: [
+                "A global network of computers",
+                "A type of computer program",
+                "A computer hardware component",
+                "A programming language"
+            ],
+            correctAnswer: 0
+        },
+        {
+            question: "What is cybersecurity?",
+            options: [
+                "Protecting computer systems from threats",
+                "A type of computer hardware",
+                "A programming language",
+                "A computer operating system"
+            ],
+            correctAnswer: 0
+        }
+    ];
+}
+
+// Generate Space and Astronomy specific MCQs
+function generateSpaceMCQs() {
+    return [
+        {
+            question: "What is the closest planet to the Sun?",
+            options: [
+                "Venus",
+                "Mercury",
+                "Earth",
+                "Mars"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the largest planet in our solar system?",
+            options: [
+                "Saturn",
+                "Jupiter",
+                "Neptune",
+                "Uranus"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is a galaxy?",
+            options: [
+                "A single star",
+                "A collection of stars, gas, and dust",
+                "A planet",
+                "A comet"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the name of our galaxy?",
+            options: [
+                "Andromeda",
+                "Milky Way",
+                "Triangulum",
+                "Large Magellanic Cloud"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is a black hole?",
+            options: [
+                "A dark star",
+                "A region where gravity is so strong nothing can escape",
+                "A planet",
+                "A comet"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the study of space called?",
+            options: [
+                "Geology",
+                "Astronomy",
+                "Biology",
+                "Chemistry"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the Sun?",
+            options: [
+                "A planet",
+                "A star",
+                "A moon",
+                "A comet"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the first human to walk on the Moon?",
+            options: [
+                "Yuri Gagarin",
+                "Neil Armstrong",
+                "Buzz Aldrin",
+                "Alan Shepard"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is a meteor?",
+            options: [
+                "A shooting star",
+                "A small rock burning up in Earth's atmosphere",
+                "A planet",
+                "A star"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the International Space Station?",
+            options: [
+                "A satellite",
+                "A space laboratory orbiting Earth",
+                "A rocket",
+                "A space shuttle"
+            ],
+            correctAnswer: 1
+        }
+    ];
+}
+
+// Generate Environmental Science specific MCQs
+function generateEnvironmentalMCQs() {
+    return [
+        {
+            question: "What is climate change?",
+            options: [
+                "Daily weather variations",
+                "Long-term changes in global temperature and weather patterns",
+                "Seasonal changes",
+                "Local weather events"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the main cause of global warming?",
+            options: [
+                "Volcanic eruptions",
+                "Greenhouse gas emissions",
+                "Solar flares",
+                "Ocean currents"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is biodiversity?",
+            options: [
+                "The variety of life on Earth",
+                "The number of humans",
+                "The amount of water",
+                "The size of forests"
+            ],
+            correctAnswer: 0
+        },
+        {
+            question: "What is renewable energy?",
+            options: [
+                "Energy that can be replenished naturally",
+                "Energy from fossil fuels",
+                "Energy that runs out",
+                "Energy from nuclear power"
+            ],
+            correctAnswer: 0
+        },
+        {
+            question: "What is the ozone layer?",
+            options: [
+                "A layer of pollution",
+                "A protective layer in the atmosphere",
+                "A cloud layer",
+                "A water layer"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is deforestation?",
+            options: [
+                "Planting trees",
+                "Clearing forests for other land uses",
+                "Forest fires",
+                "Natural forest growth"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is pollution?",
+            options: [
+                "Natural environmental processes",
+                "Harmful substances in the environment",
+                "Weather changes",
+                "Plant growth"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is sustainability?",
+            options: [
+                "Using all resources quickly",
+                "Meeting needs without compromising future generations",
+                "Ignoring environmental concerns",
+                "Focusing only on economic growth"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the greenhouse effect?",
+            options: [
+                "A natural warming process",
+                "A cooling process",
+                "A type of pollution",
+                "A weather pattern"
+            ],
+            correctAnswer: 0
+        },
+        {
+            question: "What is conservation?",
+            options: [
+                "Using all resources",
+                "Protecting and preserving natural resources",
+                "Destroying habitats",
+                "Ignoring environmental issues"
+            ],
+            correctAnswer: 1
+        }
+    ];
+}
+
+// Generate Arts and Humanities specific MCQs
+function generateArtsMCQs() {
+    return [
+        {
+            question: "What is classical music?",
+            options: [
+                "Modern pop music",
+                "Traditional orchestral music",
+                "Rock music",
+                "Jazz music"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is modern art?",
+            options: [
+                "Art from ancient times",
+                "Art from the 20th and 21st centuries",
+                "Traditional art",
+                "Religious art"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is philosophy?",
+            options: [
+                "The study of facts",
+                "The study of fundamental questions about existence",
+                "The study of history",
+                "The study of science"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the purpose of art?",
+            options: [
+                "Only decoration",
+                "Expression, communication, and creativity",
+                "Only entertainment",
+                "Only education"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is a symphony?",
+            options: [
+                "A short song",
+                "A long orchestral composition",
+                "A solo performance",
+                "A choir piece"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is abstract art?",
+            options: [
+                "Art that looks realistic",
+                "Art that doesn't represent recognizable objects",
+                "Art with bright colors",
+                "Art with dark themes"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is ethics in philosophy?",
+            options: [
+                "The study of beauty",
+                "The study of right and wrong",
+                "The study of logic",
+                "The study of knowledge"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is impressionism?",
+            options: [
+                "A modern art style",
+                "A 19th-century art movement",
+                "A type of sculpture",
+                "A form of architecture"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is aesthetics?",
+            options: [
+                "The study of beauty and taste",
+                "The study of history",
+                "The study of science",
+                "The study of politics"
+            ],
+            correctAnswer: 0
+        },
+        {
+            question: "What is the role of music in society?",
+            options: [
+                "Only entertainment",
+                "Cultural expression, communication, and emotional connection",
+                "Only background noise",
+                "Only for concerts"
+            ],
+            correctAnswer: 1
+        }
+    ];
+}
+
+// Generate Social Sciences specific MCQs
+function generateSocialScienceMCQs() {
+    return [
+        {
+            question: "What is economics?",
+            options: [
+                "The study of money only",
+                "The study of how societies allocate resources",
+                "The study of business only",
+                "The study of politics only"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is psychology?",
+            options: [
+                "The study of the mind and behavior",
+                "The study of the body only",
+                "The study of society only",
+                "The study of history only"
+            ],
+            correctAnswer: 0
+        },
+        {
+            question: "What is sociology?",
+            options: [
+                "The study of individuals",
+                "The study of society and social behavior",
+                "The study of psychology",
+                "The study of economics"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is digital marketing?",
+            options: [
+                "Traditional advertising",
+                "Marketing using digital technologies",
+                "Only social media",
+                "Only email marketing"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is supply and demand?",
+            options: [
+                "A business concept",
+                "A fundamental economic principle",
+                "A marketing strategy",
+                "A social theory"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is cognitive psychology?",
+            options: [
+                "The study of behavior only",
+                "The study of mental processes",
+                "The study of emotions only",
+                "The study of society only"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is social inequality?",
+            options: [
+                "Equal opportunities for all",
+                "Unequal distribution of resources and opportunities",
+                "Social harmony",
+                "Economic equality"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is market research?",
+            options: [
+                "Selling products",
+                "Gathering information about markets and customers",
+                "Advertising products",
+                "Managing inventory"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is behavioral economics?",
+            options: [
+                "Traditional economics",
+                "Economics that considers human psychology",
+                "Business economics",
+                "Social economics"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is social psychology?",
+            options: [
+                "The study of individual behavior",
+                "The study of how people think about and influence each other",
+                "The study of society only",
+                "The study of economics only"
+            ],
+            correctAnswer: 1
+        }
+    ];
+}
+
+// Generate Technology specific MCQs
+function generateTechnologyMCQs() {
+    return [
+        {
+            question: "What is robotics?",
+            options: [
+                "The study of robots only",
+                "The design and operation of robots",
+                "The study of computers only",
+                "The study of machines only"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is renewable energy?",
+            options: [
+                "Energy that runs out",
+                "Energy that can be replenished naturally",
+                "Energy from fossil fuels",
+                "Energy from nuclear power"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is automation?",
+            options: [
+                "Manual work",
+                "Using technology to perform tasks automatically",
+                "Human labor",
+                "Traditional methods"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is solar energy?",
+            options: [
+                "Energy from wind",
+                "Energy from the sun",
+                "Energy from water",
+                "Energy from coal"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is wind energy?",
+            options: [
+                "Energy from the sun",
+                "Energy from moving air",
+                "Energy from water",
+                "Energy from heat"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is a robot?",
+            options: [
+                "A computer",
+                "A machine that can perform tasks automatically",
+                "A human",
+                "A tool"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is energy efficiency?",
+            options: [
+                "Using more energy",
+                "Using less energy to accomplish the same task",
+                "Wasting energy",
+                "Storing energy"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is sustainable technology?",
+            options: [
+                "Technology that harms the environment",
+                "Technology that minimizes environmental impact",
+                "Technology that uses fossil fuels",
+                "Technology that is expensive"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is smart technology?",
+            options: [
+                "Expensive technology",
+                "Technology that can learn and adapt",
+                "Simple technology",
+                "Old technology"
+            ],
+            correctAnswer: 1
+        },
+        {
+            question: "What is the future of technology?",
+            options: [
+                "Staying the same",
+                "Continued innovation and advancement",
+                "Going backwards",
+                "Becoming simpler"
+            ],
+            correctAnswer: 1
+        }
+    ];
+}
+
 // Download MCQs functionality
 function downloadMCQs() {
     const mcqsContainer = document.getElementById('mcqs-container');
@@ -1041,4 +2127,45 @@ function regenerateMCQs() {
             fileTab.click();
         }
     }
+}
+
+// Add error handling and retry functionality
+function handleFileError(error, fileName) {
+    console.error('File processing error:', error);
+    
+    const uploadArea = document.getElementById('upload-area');
+    uploadArea.innerHTML = `
+        <div class="upload-content">
+            <i class="fas fa-exclamation-triangle" style="color: #f59e0b;"></i>
+            <h3>Error Processing File</h3>
+            <p>${fileName}</p>
+            <p style="color: #ef4444; font-size: 14px;">${error.message}</p>
+            <button class="retry-btn" onclick="resetUploadArea()">
+                <i class="fas fa-redo"></i>
+                Try Again
+            </button>
+        </div>
+    `;
+}
+
+// Reset upload area
+function resetUploadArea() {
+    const uploadArea = document.getElementById('upload-area');
+    const fileGenerateBtn = document.getElementById('file-generate-btn');
+    
+    uploadArea.innerHTML = `
+        <div class="upload-content">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <h3>Upload Your Document</h3>
+            <p>Drag & drop files here or click to browse</p>
+            <span class="file-types">Supported: PDF, DOCX, TXT, PPTX</span>
+        </div>
+    `;
+    
+    fileGenerateBtn.disabled = true;
+    // Clear the global file reference
+    window.selectedFile = null;
+    
+    // Re-add event listeners
+    setupFileUpload();
 }
