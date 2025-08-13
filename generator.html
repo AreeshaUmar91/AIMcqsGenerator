@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generate MCQs - AI MCQs Generator</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <i class="fas fa-brain"></i>
+                <span>AI MCQs Generator</span>
+            </div>
+            <a href="index.html" class="nav-back">
+                <i class="fas fa-arrow-left"></i>
+                <span>Back to Home</span>
+            </a>
+        </nav>
+
+        <main class="generator-section">
+            <div class="generator-header">
+                <h1>Generate Your MCQs</h1>
+                <p>Choose your preferred method to create intelligent multiple-choice questions</p>
+            </div>
+
+            <div class="generator-tabs">
+                <button class="tab-button active" data-tab="topic">
+                    <i class="fas fa-edit"></i>
+                    <span>Topic Input</span>
+                </button>
+                <button class="tab-button" data-tab="file">
+                    <i class="fas fa-file-upload"></i>
+                    <span>File Upload</span>
+                </button>
+            </div>
+
+            <div class="tab-content active" id="topic-tab">
+                <div class="input-section">
+                    <label for="topic-input">Enter Topic or Subject</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="topic-input" placeholder="e.g., Machine Learning, World History, Physics, etc.">
+                        <button class="generate-btn" onclick="generateFromTopic()">
+                            <i class="fas fa-magic"></i>
+                            <span>Generate MCQs</span>
+                        </button>
+                    </div>
+                    <div class="topic-suggestions">
+                        <span class="suggestion-label">Popular topics:</span>
+                        <button class="suggestion-chip" onclick="setTopic('Machine Learning')">Machine Learning</button>
+                        <button class="suggestion-chip" onclick="setTopic('World History')">World History</button>
+                        <button class="suggestion-chip" onclick="setTopic('Quantum Physics')">Quantum Physics</button>
+                        <button class="suggestion-chip" onclick="setTopic('Literature')">Literature</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="file-tab">
+                <div class="upload-section">
+                    <div class="upload-area" id="upload-area">
+                        <div class="upload-content">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <h3>Upload Your Document</h3>
+                            <p>Drag & drop files here or click to browse</p>
+                            <span class="file-types">Supported: PDF, DOCX, TXT, PPTX</span>
+                            <input type="file" id="file-input" accept=".pdf,.docx,.txt,.pptx" hidden>
+                        </div>
+                    </div>
+                    <button class="generate-btn" id="file-generate-btn" onclick="generateFromFile()" disabled>
+                        <i class="fas fa-magic"></i>
+                        <span>Generate MCQs from File</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="loading-section" id="loading-section" style="display: none;">
+                <div class="loading-animation">
+                    <div class="loading-spinner"></div>
+                    <h3>Analyzing Your Document...</h3>
+                    <p>Our AI is reading content and generating intelligent questions</p>
+                    <div class="loading-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-section" id="results-section" style="display: none;">
+                <div class="results-header">
+                    <h2>Generated MCQs</h2>
+                    <div class="results-actions">
+                        <button class="action-btn" onclick="downloadMCQs()">
+                            <i class="fas fa-download"></i>
+                            <span>Download</span>
+                        </button>
+                        <button class="action-btn" onclick="regenerateMCQs()">
+                            <i class="fas fa-redo"></i>
+                            <span>Regenerate</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="mcqs-container" id="mcqs-container">
+                    <!-- MCQs will be populated here -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
